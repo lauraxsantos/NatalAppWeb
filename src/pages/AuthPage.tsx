@@ -4,7 +4,7 @@ import { Gift, Message, Msg, Snow } from "../components";
 import { AuthLayout, Button, FormCard, Gifts, Hero, HeroIn, Input, Muted, Panel } from "../styles";
 
 export default function AuthPage() {
-  const [reg, setReg] = useState(false);
+  const [register, setRegister] = useState(false);
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
@@ -16,10 +16,10 @@ export default function AuthPage() {
     setMsg(null);
     const em = email.trim();
     if (!em || !pw) return setMsg({ text: "Preencha o e-mail e a senha.", bad: true });
-    if (reg && pw !== pw2) return setMsg({ text: "As senhas não coincidem.", bad: true });
+    if (register && pw !== pw2) return setMsg({ text: "As senhas não coincidem.", bad: true });
     setBusy(true);
     try {
-      if (reg) {
+      if (register) {
         const { data, error } = await supabase.auth.signUp({
           email: em,
           password: pw,
@@ -36,7 +36,14 @@ export default function AuthPage() {
         if (error) throw error;
       }
     } catch (err) {
-      setMsg({ text: (err as Error).message, bad: true });
+      const authError = err as Error & { code?: string };
+      const invalidCredentials =
+        authError.code === "invalid_credentials" ||
+        authError.message === "Invalid login credentials";
+      setMsg({
+        text: !register && invalidCredentials ? "E-mail ou senha incorretos." : authError.message,
+        bad: true,
+      });
     } finally {
       setBusy(false);
     }
@@ -58,9 +65,9 @@ export default function AuthPage() {
       </Hero>
       <Panel>
         <FormCard>
-          <h2 style={{ marginTop: 0 }}>{reg ? "Criar conta" : "Bem-vindo de volta"}</h2>
+          <h2 style={{ marginTop: 0 }}>{register ? "Criar conta" : "Bem-vindo de volta"}</h2>
           <Muted style={{ marginBottom: 18 }}>
-            {reg ? "Crie sua conta para participar." : "Entre para descobrir a magia do Natal."}
+            {register ? "Crie sua conta para participar." : "Entre para descobrir a magia do Natal."}
           </Muted>
           <form onSubmit={submit}>
             <Input
@@ -73,11 +80,11 @@ export default function AuthPage() {
             <Input
               type="password"
               placeholder="Senha"
-              autoComplete={reg ? "new-password" : "current-password"}
+              autoComplete={register ? "new-password" : "current-password"}
               value={pw}
               onChange={(e) => setPw(e.target.value)}
             />
-            {reg && (
+            {register && (
               <Input
                 type="password"
                 placeholder="Confirmar senha"
@@ -87,21 +94,21 @@ export default function AuthPage() {
               />
             )}
             <Msg m={msg} />
-            <Button disabled={busy}>{reg ? "Criar conta" : "Entrar"}</Button>
+            <Button disabled={busy}>{register ? "Criar conta" : "Entrar"}</Button>
           </form>
           <Muted $center>
-            {reg ? "Já possui uma conta?" : "Ainda não possui uma conta?"}{" "}
+            {register ? "Já possui uma conta?" : "Ainda não possui uma conta?"}{" "}
             <Button
               type="button"
               $v="link"
               onClick={() => {
-                setReg(!reg);
+                setRegister(!register);
                 setMsg(null);
                 setPw("");
                 setPw2("");
               }}
             >
-              {reg ? "Entrar" : "Criar conta"}
+              {register ? "Entrar" : "Criar conta"}
             </Button>
           </Muted>
         </FormCard>
